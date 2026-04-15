@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Now Playing</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;background:#000;color:#fff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
+.bg{position:fixed;inset:-25%;width:150%;height:150%;background-size:cover;background-position:center;filter:blur(50px) brightness(0.35) saturate(1.4);transition:background-image 1.2s ease;z-index:0}
+.bg-overlay{position:fixed;inset:0;background:radial-gradient(circle at center,transparent 30%,rgba(0,0,0,0.7) 100%);z-index:1}
+#player{display:none;position:relative;z-index:2;width:100vw;height:100vh;flex-direction:column;align-items:center;justify-content:center}
+#player.active{display:flex}
+.album-wrap{position:relative;width:58vmin;height:58vmin;margin-bottom:3vmin}
+.album-art{width:100%;height:100%;border-radius:50%;background:#181818 center/cover no-repeat;box-shadow:0 4px 40px rgba(0,0,0,0.6);transition:background-image 0.8s ease;position:relative;z-index:2}
+.album-ring{position:absolute;inset:-4px;border-radius:50%;border:2px solid rgba(255,255,255,0.08);z-index:3;pointer-events:none}
+.vinyl{position:absolute;inset:0;border-radius:50%;z-index:1;background:radial-gradient(circle,#111 20%,#1a1a1a 21%,#222 40%,#1a1a1a 41%,#222 60%,#1a1a1a 61%,#1e1e1e 80%,#181818 100%);opacity:0;transform:translateX(15%) scale(0.95);transition:opacity 0.6s ease,transform 0.6s ease}
+.vinyl.visible{opacity:1;transform:translateX(22%) scale(1)}
+.vinyl.spinning{animation:spin 3s linear infinite}
+.vinyl-hole{position:absolute;top:50%;left:50%;width:16%;height:16%;margin:-8%;border-radius:50%;background:#000;border:2px solid #333}
+@keyframes spin{to{transform:translateX(22%) rotate(360deg)}}
+.track-info{text-align:center;padding:0 6vmin;max-width:90vmin;z-index:2}
+.track-name-wrap{overflow:hidden;max-width:80vmin;margin:0 auto}
+.track-name{font-size:3.6vmin;font-weight:700;white-space:nowrap;display:inline-block;letter-spacing:-0.02em}
+.track-name.scroll{animation:marquee var(--dur,12s) linear infinite}
+@keyframes marquee{0%,10%{transform:translateX(0)}90%,100%{transform:translateX(var(--dist,-100%))}}
+.artist-name{font-size:2.6vmin;opacity:0.65;margin-top:0.8vmin;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:80vmin}
+.eq{display:flex;gap:2px;align-items:flex-end;height:14px;justify-content:center;margin-top:2vmin}
+.eq i{width:3px;border-radius:1px;background:#1DB954;animation:eqb var(--d,.4s) ease-in-out infinite alternate}
+@keyframes eqb{from{height:3px}to{height:14px}}
+.eq.paused i{animation-play-state:paused;height:3px}
+.progress{position:fixed;bottom:0;left:0;width:100%;height:3px;background:rgba(255,255,255,0.08);z-index:10}
+.progress-fill{height:100%;background:#1DB954;transition:width 1s linear;width:0}
+#idle{display:none;position:relative;z-index:2;width:100vw;height:100vh;flex-direction:column;align-items:center;justify-content:center;gap:2vmin}
+#idle.active{display:flex}
+.idle-icon{width:12vmin;height:12vmin;opacity:0.25}
+.idle-icon svg{width:100%;height:100%;fill:#fff}
+.idle-text{font-size:2.4vmin;opacity:0.3;letter-spacing:0.1em;text-transform:uppercase}
+.idle-pulse{animation:pulse 3s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:0.2}50%{opacity:0.4}}
+#setup{display:none;position:relative;z-index:2;width:100vw;height:100vh;flex-direction:column;align-items:center;justify-content:center;padding:40px;text-align:center;background:#0a0a0a}
+#setup.active{display:flex}
+.setup-logo{color:#1DB954;font-size:28px;font-weight:700;margin-bottom:8px}
+.setup-sub{opacity:0.5;font-size:14px;margin-bottom:40px}
+.setup-steps{text-align:left;max-width:520px;width:100%;margin-bottom:32px}
+.setup-steps h3{font-size:13px;text-transform:uppercase;letter-spacing:0.1em;opacity:0.4;margin-bottom:16px}
+.step{display:flex;gap:12px;margin-bottom:16px;font-size:14px;line-height:1.6}
+.step-num{flex-shrink:0;width:24px;height:24px;border-radius:50%;background:#1DB954;color:#000;font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center}
+.step code{background:rgba(255,255,255,0.1);padding:2px 6px;border-radius:3px;font-size:12px}
+.btn{background:#1DB954;color:#000;border:none;padding:14px 36px;border-radius:32px;font-size:16px;font-weight:700;cursor:pointer;transition:transform 0.15s,background 0.15s}
+.btn:hover{background:#1ed760;transform:scale(1.03)}
+.btn:active{transform:scale(0.97)}
+.url-box{margin-top:24px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);border-radius:12px;padding:16px;max-width:520px;width:100%;display:none}
+.url-box.active{display:block}
+.url-box label{font-size:12px;text-transform:uppercase;letter-spacing:0.08em;opacity:0.5;display:block;margin-bottom:8px}
+.url-display{font-family:'Courier New',monospace;font-size:11px;word-break:break-all;background:rgba(0,0,0,0.4);padding:12px;border-radius:8px;margin-bottom:12px;max-height:100px;overflow-y:auto;user-select:all;line-height:1.5}
+.btn-sm{background:#1DB954;color:#000;border:none;padding:8px 20px;border-radius:16px;font-size:13px;font-weight:600;cursor:pointer}
+.copy-banner{position:fixed;top:0;left:0;right:0;z-index:50;background:rgba(29,185,84,0.95);color:#000;padding:10px 16px;display:none;align-items:center;justify-content:center;gap:10px;font-size:13px;font-weight:600;backdrop-filter:blur(8px)}
+.copy-banner.active{display:flex}
+.copy-banner button{background:#000;color:#1DB954;border:none;padding:6px 16px;border-radius:14px;font-size:12px;font-weight:700;cursor:pointer}
+.copy-banner .dismiss{background:transparent;color:rgba(0,0,0,0.5);font-size:18px;padding:0 4px;cursor:pointer;border:none;line-height:1}
+.toast{position:fixed;top:16px;left:50%;transform:translateX(-50%);background:rgba(30,30,30,0.95);border:1px solid rgba(255,255,255,0.1);padding:10px 20px;border-radius:20px;font-size:12px;z-index:100;opacity:0;transition:opacity 0.3s;pointer-events:none}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="bg" id="bg"></div>
+<div class="bg-overlay"></div>
+<div id="player">
+  <div class="album-wrap">
+    <div class="album-art" id="art"></div>
+    <div class="album-ring"></div>
+    <div class="vinyl" id="vinyl"><div class="vinyl-hole"></div></div>
+  </div>
+  <div class="track-info">
+    <div class="track-name-wrap"><span class="track-name" id="track"></span></div>
+    <div class="artist-name" id="artist"></div>
+    <div class="eq" id="eq">
+      <i style="--d:.3s"></i><i style="--d:.45s"></i><i style="--d:.25s"></i>
+      <i style="--d:.5s"></i><i style="--d:.35s"></i>
+    </div>
+  </div>
+  <div class="progress"><div class="progress-fill" id="prog"></div></div>
+</div>
+<div id="idle">
+  <div class="idle-icon idle-pulse">
+    <svg viewBox="0 0 24 24"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55C7.79 13 6 14.79 6 17s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
+  </div>
+  <div class="idle-text">Waiting for music</div>
+</div>
+<div id="setup">
+  <div class="setup-logo">Kraken LCD</div>
+  <div class="setup-sub">Spotify Now Playing for NZXT CAM</div>
+  <div class="setup-steps">
+    <h3>Setup</h3>
+    <div class="step"><span class="step-num">1</span><span>Host this file (GitHub Pages, Netlify, etc.)</span></div>
+    <div class="step"><span class="step-num">2</span><span>In your <a href="https://developer.spotify.com/dashboard" style="color:#1DB954">Spotify app settings</a>, set the <strong>Redirect URI</strong> to this page URL:<br><code id="ruri"></code></span></div>
+    <div class="step"><span class="step-num">3</span><span>Click <strong>Connect</strong> below to authorize</span></div>
+    <div class="step"><span class="step-num">4</span><span>Copy the generated URL into NZXT CAM Web Integration</span></div>
+  </div>
+  <button class="btn" id="authBtn">Connect to Spotify</button>
+  <div class="url-box" id="urlBox">
+    <label>Paste this URL into NZXT CAM</label>
+    <div class="url-display" id="urlDisplay"></div>
+    <button class="btn-sm" id="copyBtn">Copy URL</button>
+  </div>
+</div>
+<div class="copy-banner" id="copyBanner">
+  <span>Paste this URL into NZXT CAM</span>
+  <button id="bannerCopy">Copy URL</button>
+  <button class="dismiss" id="bannerDismiss">x</button>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const CLIENT_ID='acaaadc8ce594259a083934173703425';
+const SCOPES='user-read-currently-playing user-read-playback-state';
+const REDIRECT_URI=window.location.origin+window.location.pathname;
+const POLL_MS=4000;
+const REFRESH_BUFFER_MS=300000;
+function randomString(len){const c='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~';const v=crypto.getRandomValues(new Uint8Array(len));return Array.from(v,b=>c[b%c.length]).join('')}
+async function sha256(s){return crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))}
+function b64url(buf){return btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+let accessToken=null;let refreshToken=null;let tokenExpiry=0;let currentTrackId=null;let pollTimer=null;
+const $=id=>document.getElementById(id);
+const bg=$('bg'),art=$('art'),track=$('track'),artist=$('artist');
+const prog=$('prog'),eq=$('eq'),vinyl=$('vinyl');
+const playerEl=$('player'),idleEl=$('idle'),setupEl=$('setup');
+const toast=$('toast');
+function show(el){[playerEl,idleEl,setupEl].forEach(e=>e.classList.remove('active'));el.classList.add('active')}
+function showToast(msg){toast.textContent=msg;toast.classList.add('show');setTimeout(()=>toast.classList.remove('show'),3000)}
+function getHashParam(k){return new URLSearchParams(window.location.hash.substring(1)).get(k)}
+async function startAuth(){const verifier=randomString(64);sessionStorage.setItem('pkce_verifier',verifier);const challenge=b64url(await sha256(verifier));const params=new URLSearchParams({client_id:CLIENT_ID,response_type:'code',redirect_uri:REDIRECT_URI,scope:SCOPES,code_challenge_method:'S256',code_challenge:challenge});window.location.href='https://accounts.spotify.com/authorize?'+params}
+async function exchangeCode(code){const verifier=sessionStorage.getItem('pkce_verifier');if(!verifier){showToast('Missing PKCE verifier');return}const res=await fetch('https://accounts.spotify.com/api/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'authorization_code',code,redirect_uri:REDIRECT_URI,client_id:CLIENT_ID,code_verifier:verifier})});if(!res.ok){showToast('Token exchange failed');return}const data=await res.json();sessionStorage.removeItem('pkce_verifier');window.location.replace(REDIRECT_URI+'#rt='+encodeURIComponent(data.refresh_token))}
+async function refreshAccessToken(){const res=await fetch('https://accounts.spotify.com/api/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'refresh_token',refresh_token:refreshToken,client_id:CLIENT_ID})});if(!res.ok)throw new Error('Refresh failed');const data=await res.json();accessToken=data.access_token;tokenExpiry=Date.now()+data.expires_in*1000;if(data.refresh_token){refreshToken=data.refresh_token;try{localStorage.setItem('sp_rt',refreshToken)}catch(e){}}}
+async function poll(){try{if(Date.now()>tokenExpiry-REFRESH_BUFFER_MS)await refreshAccessToken();const res=await fetch('https://api.spotify.com/v1/me/player/currently-playing',{headers:{'Authorization':'Bearer '+accessToken}});if(res.status===204||res.status===202)return showIdle();if(res.status===401){await refreshAccessToken();return}if(!res.ok)return;const d=await res.json();if(!d||!d.item)return showIdle();render(d)}catch(e){console.error('Poll error:',e)}}
+function render(d){const item=d.item;const isTrack=d.currently_playing_type==='track';const name=item.name;const artists=isTrack?item.artists.map(a=>a.name).join(', '):(item.show?item.show.name:'');const images=isTrack?item.album.images:(item.images||[]);const imgUrl=images.length?images[0].url:'';const duration=item.duration_ms||1;const progress=d.progress_ms||0;const playing=d.is_playing;const tid=item.id||item.uri;prog.style.transition='none';prog.style.width=(progress/duration*100)+'%';requestAnimationFrame(()=>{prog.style.transition='width 1s linear'});eq.classList.toggle('paused',!playing);vinyl.classList.toggle('spinning',playing);if(tid!==currentTrackId){currentTrackId=tid;art.style.backgroundImage=imgUrl?'url('+imgUrl+')':'none';bg.style.backgroundImage=imgUrl?'url('+imgUrl+')':'none';vinyl.classList.toggle('visible',!!imgUrl);track.textContent=name;artist.textContent=artists;requestAnimationFrame(()=>{const wrap=track.parentElement;if(track.scrollWidth>wrap.clientWidth){const dist=track.scrollWidth-wrap.clientWidth+40;track.style.setProperty('--dist','-'+dist+'px');track.style.setProperty('--dur',Math.max(6,dist/30)+'s');track.classList.add('scroll');track.textContent=name+'     '+name}else{track.classList.remove('scroll')}})}show(playerEl)}
+function showIdle(){currentTrackId=null;show(idleEl)}
+function showSetup(withUrl){$('ruri').textContent=REDIRECT_URI;if(withUrl){const url=REDIRECT_URI+'#rt='+encodeURIComponent(refreshToken);$('urlDisplay').textContent=url;$('urlBox').classList.add('active');$('authBtn').style.display='none';$('copyBtn').onclick=()=>{navigator.clipboard.writeText(url).then(()=>showToast('Copied!'))}}$('authBtn').onclick=startAuth;show(setupEl)}
+(async function boot(){if(location.protocol==='file:'){document.body.innerHTML='<div style="display:flex;align-items:center;justify-content:center;height:100vh;text-align:center;padding:40px;font-size:14px;opacity:0.6">This page must be served over HTTPS.</div>';return}const params=new URLSearchParams(window.location.search);if(params.has('code')){await exchangeCode(params.get('code'));return}const rt=getHashParam('rt');if(rt){refreshToken=decodeURIComponent(rt);try{await refreshAccessToken();show(idleEl);poll();pollTimer=setInterval(poll,POLL_MS);if(window.innerWidth>400){const camUrl=REDIRECT_URI+'#rt='+encodeURIComponent(refreshToken);$('copyBanner').classList.add('active');$('bannerCopy').onclick=()=>{navigator.clipboard.writeText(camUrl).then(()=>showToast('Copied!'))};$('bannerDismiss').onclick=()=>$('copyBanner').classList.remove('active')}return}catch(e){showToast('Auth expired - please reconnect')}}try{const stored=localStorage.getItem('sp_rt');if(stored){refreshToken=stored;try{await refreshAccessToken();show(idleEl);poll();pollTimer=setInterval(poll,POLL_MS);return}catch(e){}}}catch(e){}showSetup(false)})();
+</script>
+</body>
+</html>
