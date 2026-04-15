@@ -11,7 +11,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000;color:#fff;font
 .bg-overlay{position:fixed;inset:0;background:radial-gradient(circle at center,transparent 30%,rgba(0,0,0,0.7) 100%);z-index:1}
 #player{display:none;position:relative;z-index:2;width:100vw;height:100vh;flex-direction:column;align-items:center;justify-content:center}
 #player.active{display:flex}
-.album-wrap{position:relative;width:58vmin;height:58vmin;margin-bottom:3vmin}
+.album-wrap{position:relative;width:52vmin;height:52vmin;margin-bottom:3vmin}
 .album-art{width:100%;height:100%;border-radius:50%;background:#181818 center/cover no-repeat;box-shadow:0 4px 40px rgba(0,0,0,0.6);transition:background-image 0.8s ease;position:relative;z-index:2}
 .album-ring{position:absolute;inset:-4px;border-radius:50%;border:2px solid rgba(255,255,255,0.08);z-index:3;pointer-events:none}
 .vinyl{position:absolute;inset:0;border-radius:50%;z-index:1;background:radial-gradient(circle,#111 20%,#1a1a1a 21%,#222 40%,#1a1a1a 41%,#222 60%,#1a1a1a 61%,#1e1e1e 80%,#181818 100%);opacity:0;transform:translateX(15%) scale(0.95);transition:opacity 0.6s ease,transform 0.6s ease}
@@ -21,21 +21,21 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000;color:#fff;font
 @keyframes spin{to{transform:translateX(22%) rotate(360deg)}}
 .track-info{text-align:center;padding:0 6vmin;max-width:90vmin;z-index:2}
 .track-name-wrap{overflow:hidden;max-width:80vmin;margin:0 auto}
-.track-name{font-size:3.6vmin;font-weight:700;white-space:nowrap;display:inline-block;letter-spacing:-0.02em}
+.track-name{font-size:5.5vmin;font-weight:700;white-space:nowrap;display:inline-block;letter-spacing:-0.02em}
 .track-name.scroll{animation:marquee var(--dur,12s) linear infinite}
 @keyframes marquee{0%,10%{transform:translateX(0)}90%,100%{transform:translateX(var(--dist,-100%))}}
-.artist-name{font-size:2.6vmin;opacity:0.65;margin-top:0.8vmin;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:80vmin}
-.eq{display:flex;gap:2px;align-items:flex-end;height:14px;justify-content:center;margin-top:2vmin}
-.eq i{width:3px;border-radius:1px;background:#1DB954;animation:eqb var(--d,.4s) ease-in-out infinite alternate}
-@keyframes eqb{from{height:3px}to{height:14px}}
-.eq.paused i{animation-play-state:paused;height:3px}
-.progress{position:fixed;bottom:0;left:0;width:100%;height:3px;background:rgba(255,255,255,0.08);z-index:10}
+.artist-name{font-size:4vmin;opacity:0.65;margin-top:1vmin;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:80vmin}
+.eq{display:flex;gap:3px;align-items:flex-end;height:18px;justify-content:center;margin-top:2.5vmin}
+.eq i{width:4px;border-radius:1px;background:#1DB954;animation:eqb var(--d,.4s) ease-in-out infinite alternate}
+@keyframes eqb{from{height:4px}to{height:18px}}
+.eq.paused i{animation-play-state:paused;height:4px}
+.progress{position:fixed;bottom:0;left:0;width:100%;height:4px;background:rgba(255,255,255,0.08);z-index:10}
 .progress-fill{height:100%;background:#1DB954;transition:width 1s linear;width:0}
 #idle{display:none;position:relative;z-index:2;width:100vw;height:100vh;flex-direction:column;align-items:center;justify-content:center;gap:2vmin}
 #idle.active{display:flex}
 .idle-icon{width:12vmin;height:12vmin;opacity:0.25}
 .idle-icon svg{width:100%;height:100%;fill:#fff}
-.idle-text{font-size:2.4vmin;opacity:0.3;letter-spacing:0.1em;text-transform:uppercase}
+.idle-text{font-size:3.8vmin;opacity:0.3;letter-spacing:0.1em;text-transform:uppercase}
 .idle-pulse{animation:pulse 3s ease-in-out infinite}
 @keyframes pulse{0%,100%{opacity:0.2}50%{opacity:0.4}}
 #setup{display:none;position:relative;z-index:2;width:100vw;height:100vh;flex-direction:column;align-items:center;justify-content:center;padding:40px;text-align:center;background:#0a0a0a}
